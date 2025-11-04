@@ -1,148 +1,114 @@
-# README
-
-> **Note:** This readme template is based on one from the [Good Docs Project](https://thegooddocsproject.dev). You can find it and a guide to filling it out [here](https://gitlab.com/tgdp/templates/-/tree/main/readme). (_Erase this note after filling out the readme._)
-
 <h1 align="center">
   <br>
   <a href="https://openpecha.org"><img src="https://avatars.githubusercontent.com/u/82142807?s=400&u=19e108a15566f3a1449bafb03b8dd706a72aebcd&v=4" alt="OpenPecha" width="150"></a>
   <br>
 </h1>
 
-## _Project Name_
-_The project name should match its code's capability so that new users can easily understand what it does._
+# Rabsel Model Training
 
-## Owner(s)
+A comprehensive framework for training large language models, including tokenizer merging, continuous pre-training, context window extension, and supervised fine-tuning.
 
-_Change to the owner(s) of the new repo. (This template's owners are:)_
-- [@ngawangtrinley](https://github.com/ngawangtrinley)
-- [@mikkokotila](https://github.com/mikkokotila)
-- [@evanyerburgh](https://github.com/evanyerburgh)
+## Installation
 
+To get started with the Rabsel Model Training framework, clone the repository and install the required dependencies.
 
-## Table of contents
-<p align="center">
-  <a href="#project-description">Project description</a> •
-  <a href="#who-this-project-is-for">Who this project is for</a> •
-  <a href="#project-dependencies">Project dependencies</a> •
-  <a href="#instructions-for-use">Instructions for use</a> •
-  <a href="#contributing-guidelines">Contributing guidelines</a> •
-  <a href="#additional-documentation">Additional documentation</a> •
-  <a href="#how-to-get-help">How to get help</a> •
-  <a href="#terms-of-use">Terms of use</a>
-</p>
-<hr>
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/OpenPecha/Rabsel_Model_Training.git
+    cd Rabsel_Model_Training
+    ```
 
-## Project description
-_Use one of these:_
+2.  **Install dependencies:**
+    This project uses `pyproject.toml` to manage dependencies. You can install them using `pip`. It is highly recommended to use a virtual environment.
+    ```bash
+    python -m venv venv
+    source venv/bin/activate
+    pip install -e .
+    ```
+    This will install all the necessary libraries, including `torch`, `transformers`, `deepspeed`, and `llama-factory`.
 
-With _Project Name_ you can _verb_ _noun_...
+## Programmatic Usage
 
-_Project Name_ helps you _verb_ _noun_...
+The training process is divided into several stages, each with its own script.
 
+### 1. Merge Tokenizer
 
-## Who this project is for
-This project is intended for _target user_ who wants to _user objective_.
+This script merges a custom tokenizer with a base model.
 
+**Usage:**
+```bash
+python src/Rabsel_Model_Training/merge_tokenizer.py
+```
+You can configure the `BASE_MODEL`, `CUSTOM_TOKENIZER` (from Hugging Face Hub), and `OUTPUT_DIR` directly in the script.
 
-## Project dependencies
-Before using _Project Name_, ensure you have:
-* python _version_
-* _Prerequisite 2_
-* _Prerequisite 3..._
+### 2. Continuous Pre-training
 
+This script performs continuous pre-training on the model with the merged tokenizer.
 
-## Instructions for use
-Get started with _Project Name_ by _(write the first step a user needs to start using the project. Use a verb to start.)_.
+**Usage:**
+```bash
+python src/Rabsel_Model_Training/continous_pretraining.py \
+    --model_path <path_to_merged_model> \
+    --dataset_dir <path_to_pretraining_data> \
+    --output_dir <path_to_output_model> \
+    --batch_size <per_device_batch_size> \
+    --grad_accum <gradient_accumulation_steps> \
+    --lr <learning_rate>
+```
 
+### 3. Context Window Extension
 
-### Install _Project Name_
-1. _Write the step here._ 
+This script extends the context window of the pre-trained model.
 
-    _Explanatory text here_ 
-    
-    _(Optional: Include a code sample or screenshot that helps your users complete this step.)_
+**Usage:**
+```bash
+deepspeed --num_gpus <num_gpus> src/Rabsel_Model_Training/context_extender.py \
+    --model_path <path_to_pretrained_model> \
+    --dataset_dir <path_to_long_context_data> \
+    --output_dir <path_to_output_long_context_model> \
+    --max_length 32768 \
+    --rope_scaling dynamic \
+    --lr 1e-5
+```
 
-2. _Write the step here._
- 
-    a. _Substep 1_ 
-    
-    b. _Substep 2_
+### 4. Supervised Fine-tuning
 
+This script performs supervised fine-tuning on the long-context model.
 
-### Configure _Project Name_
-1. _Write the step here._
-2. _Write the step here._
+**Usage:**
+```bash
+deepspeed --num_gpus <num_gpus> src/Rabsel_Model_Training/supervised_finetune.py \
+    --model_path <path_to_long_context_model> \
+    --dataset_name <your_sft_dataset_name> \
+    --dataset_dir <path_to_sft_data> \
+    --output_dir <path_to_final_model> \
+    --epochs 3 \
+    --lr 2e-5
+```
 
+## Implementation
 
-### Run _Project Name_
-1. _Write the step here._
-2. _Write the step here._
+The model training is structured in a sequential, multi-stage process:
 
+1.  **Tokenizer Merging**: We start by merging a custom-trained Tibetan tokenizer from the Hugging Face Hub (`openpecha/Bo_bpe`) with a powerful base model like `google/gemma-3-7b`. This ensures the model can effectively process and understand Tibetan text.
 
-### Troubleshoot _Project Name_
-1. _Write the step here._
-2. _Write the step here._
+2.  **Continuous Pre-training**: The model with the new tokenizer undergoes continuous pre-training on a balanced, multilingual dataset (Tibetan, Chinese, English). This stage adapts the model to the new vocabulary and the specific domains of the training data. The training is optimized using DeepSpeed ZeRO cp(continual pre-training).
 
-<table>
-  <tr>
-   <td>
-    Issue
-   </td>
-   <td>
-    Solution
-   </td>
-  </tr>
-  <tr>
-   <td>
-    _Describe the issue here_
-   </td>
-   <td>
-    _Write solution here_
-   </td>
-  </tr>
-  <tr>
-   <td>
-    _Describe the issue here_
-   </td>
-   <td>
-    _Write solution here_
-   </td>
-  </tr>
-  <tr>
-   <td>
-    _Describe the issue here_
-   </td>
-   <td>
-    _Write solution here_
-   </td>
-  </tr>
-</table>
+3.  **Context Window Extension**: To handle longer documents, we continue pre-training the model on a specialized dataset of long-form texts. This stage extends the model's context window to 32K tokens using techniques like RoPE scaling with a `theta` of 1,000,000. This stage is optimized with DeepSpeed ZeRO ce(context extension).
 
+4.  **Supervised Fine-tuning (SFT)**: The final stage involves fine-tuning the model on a multilingual instruction dataset. We use a packed dataset for efficiency and compute loss only on the assistant's response tokens to improve instruction-following capabilities.
 
-Other troubleshooting supports:
-* _Link to FAQs_
-* _Link to runbooks_
-* _Link to other relevant support information_
+## Contributing
 
-
-## Contributing guidelines
-If you'd like to help out, check out our [contributing guidelines](/CONTRIBUTING.md).
-
-
-## Additional documentation
-_Include links and brief descriptions to additional documentation._
-
-For more information:
-* [Reference link 1](#)
-* [Reference link 2](#)
-* [Reference link 3](#)
-
+Contributions are welcome! If you'd like to help out, please check out our [contributing guidelines](/CONTRIBUTING.md).
 
 ## How to get help
-* File an issue.
-* Email us at openpecha[at]gmail.com.
-* Join our [discord](https://discord.com/invite/7GFpPFSTeA).
 
+If you have questions or encounter issues, you can:
+*   File an issue on our GitHub repository.
+*   Email us at openpecha[at]gmail.com.
+*   Join our [Discord server](https://discord.com/invite/7GFpPFSTeA).
 
-## Terms of use
-_Project Name_ is licensed under the [MIT License](/LICENSE.md).
+## License
+
+This project is licensed under the [MIT License](/LICENSE.md).
