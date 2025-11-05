@@ -3,7 +3,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "project_name"
+name = "Rabsel_Model_Training"
 version = "0.0.1"
 authors = [
   { name="OpenPecha", email="dev@openpecha.org" },
@@ -16,7 +16,6 @@ dependencies = [
     "transformers",
     "tokenizers",
     "deepspeed",
-    "llama-factory[full] @ git+https://github.com/hiyouga/LLaMA-Factory.git",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",
